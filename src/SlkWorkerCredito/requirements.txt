@@ -1,0 +1,5 @@
+google_api_python_client==2.112.0
+gspread==6.2.1
+protobuf==7.34.1
+Requests==2.33.1
+boto3==1.42.80

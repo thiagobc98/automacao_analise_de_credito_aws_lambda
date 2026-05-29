@@ -1,0 +1,247 @@
+# service: auto-slk-credito
+
+# frameworkVersion: "3"
+
+# plugins:
+#   - serverless-scriptable-plugin
+#   - serverless-deployment-bucket
+#   - serverless-prune-plugin
+#   - serverless-python-requirements
+#   - serverless-iam-roles-per-function
+
+# package:
+#   individually: true
+#   exclude:
+#     - ./**
+
+# custom:
+#   envParams: ${file(env/${self:provider.stage}.yaml)}
+#   pythonRequirements:
+#     individually: true
+#     layer: false
+#     zip: true
+#     slimPatternsAppendDefaults: false
+#     slimPatterns:
+#       - "**/*.py[c|o]"
+#       - "**/__pycache__/**"
+#       - "**/*.dist-info/**"
+#       - "**/tests/**"
+#       - "**/test/**"
+#     # pipCmdExtraArgs removido: só é necessário quando o plugin roda o pip (não o CI)
+#   scriptable:
+#     hooks:
+#       before:package:createDeploymentArtifacts:
+#         - mkdir -p .serverless/src
+
+# provider:
+#   name: aws
+#   runtime: python3.11
+#   region: us-east-2
+#   stage: ${opt:stage, 'dev'}
+#   deploymentBucket:
+#     name: upestate-sls-framework-assets-${self:provider.stage}
+#   stackTags:
+#     ManagedBy: ServerlessFramework
+#   logRetentionInDays: 30 # Retenção de logs global
+
+# functions:
+#   SlkRouterCredito:
+#     name: ${self:service}-${self:provider.stage}-router
+#     handler: main.lambda_handler
+#     description: "Recebe requisições via API Gateway e envia para a fila SQS FIFO."
+#     module: src/SlkRouterCredito
+#     package:
+#       include:
+#         - src/SlkRouterCredito/**
+#     timeout: 3
+#     memorySize: 128
+#     environment:
+#       QUEUE_URL: !Ref MainFifoQueue
+#       SLACK_SIGNING_SECRET: ${self:custom.envParams.secretsManager.SLACK_SIGNING_SECRET}
+#     events:
+#       - http:
+#           path: processar
+#           method: post
+#     iamRoleStatements:
+#       - Effect: "Allow"
+#         Action:
+#           - sqs:SendMessage
+#         Resource:
+#           - Fn::GetAtt: [MainFifoQueue, Arn]
+#       - Effect: "Allow"
+#         Action:
+#           - kms:GenerateDataKey
+#           - kms:Decrypt
+#         Resource:
+#           - Fn::GetAtt: [SqsKmsKey, Arn]
+
+#   SlkWorkerCredito:
+#     name: ${self:service}-${self:provider.stage}-worker
+#     iamRoleStatementsName: ${self:service}-${self:provider.stage}-worker-role
+#     handler: main.lambda_handler
+#     description: "Consome a fila SQS sequencialmente (1 por vez) e conecta ao banco."
+#     module: src/SlkWorkerCredito
+#     package:
+#       include:
+#         - src/SlkWorkerCredito/**
+#     timeout: 300
+#     memorySize: 1024
+#     vpc: ${self:custom.envParams.vpcConfig} 
+#     environment:
+#       GOOGLE_SECRET_ARN: ${self:custom.envParams.secretsManager.GOOGLE_SECRET_ARN}
+#       SLACK_SIGNING_SECRET: ${self:custom.envParams.secretsManager.SLACK_SIGNING_SECRET}
+#       ACCESS_TOKEN_URL: ${self:custom.envParams.secretsManager.ACCESS_TOKEN_URL}
+#       CLIENT_ID: ${self:custom.envParams.secretsManager.CLIENT_ID}
+#       CLIENT_SECRET: ${self:custom.envParams.secretsManager.CLIENT_SECRET}
+#     events:
+#       - sqs:
+#           arn:
+#             Fn::GetAtt: [MainFifoQueue, Arn]
+#           batchSize: 1
+#     iamRoleStatements:
+#       - Effect: "Allow"
+#         Action:
+#           - sqs:ReceiveMessage
+#           - sqs:DeleteMessage
+#           - sqs:GetQueueAttributes
+#         Resource:
+#           - Fn::GetAtt: [MainFifoQueue, Arn]
+#       - Effect: "Allow"
+#         Action:
+#           - kms:Decrypt
+#         Resource:
+#           - Fn::GetAtt: [SqsKmsKey, Arn]
+#       - Effect: "Allow"
+#         Action:
+#           - secretsmanager:GetSecretValue
+#         Resource: "*"
+
+# resources:
+#   - ${file(cloudformation/security-group.yaml)}
+#   - ${file(cloudformation/sqs.yaml)}
+
+
+service: auto-slk-credito
+
+frameworkVersion: '3'
+
+plugins:
+  - serverless-deployment-bucket
+  - serverless-prune-plugin
+  - serverless-python-requirements
+  - serverless-iam-roles-per-function
+
+package:
+  individually: true
+  exclude:
+    - ./**
+
+custom:
+  envParams: ${file(env/${self:provider.stage}.yaml)}
+  pythonRequirements:
+    layer: false
+    zip: false
+    pipCmdExtraArgs:
+      - "--platform manylinux2014_x86_64"
+      - "--only-binary=:all:"
+      - "--implementation cp"
+      - "--python-version 311"
+
+
+provider:
+  name: aws
+  runtime: python3.11
+  region: us-east-2
+  stage: ${opt:stage, 'dev'}
+  deploymentBucket:
+    name: upestate-sls-framework-assets-${self:provider.stage}
+  stackTags:
+    ManagedBy: ServerlessFramework
+  logRetentionInDays: 30 # Retenção de logs global
+
+functions:
+  SlkRouterCredito:
+    name: ${self:service}-${self:provider.stage}-router
+    #iamRoleStatementsName: ${self:service}-${self:provider.stage}-router-role
+    handler: main.lambda_handler
+    #handler: src/SlkRouterCredito/main.lambda_handler
+    description: "Recebe requisições via API Gateway e envia para a fila SQS FIFO."
+    module: src/SlkRouterCredito
+    package:
+      include:
+        - src/SlkRouterCredito/**
+      # patterns:
+      #   - src/SlkRouterCredito/**
+      #   # - requirements.txt 
+    timeout: 5
+    memorySize: 128
+    environment:
+      QUEUE_URL: !Ref MainFifoQueue
+      SLACK_SIGNING_SECRET: ${self:custom.envParams.secretsManager.SLACK_SIGNING_SECRET}
+    events:
+      - http:
+          path: processar
+          method: post
+    iamRoleStatements:
+      - Effect: "Allow"
+        Action:
+          - sqs:SendMessage
+        Resource:
+          - Fn::GetAtt: [MainFifoQueue, Arn]
+      - Effect: "Allow"
+        Action:
+          - kms:GenerateDataKey
+          - kms:Decrypt
+        Resource:
+          - Fn::GetAtt: [SqsKmsKey, Arn]
+
+  SlkWorkerCredito:
+    name: ${self:service}-${self:provider.stage}-worker
+    iamRoleStatementsName: ${self:service}-${self:provider.stage}-worker-role
+    handler: main.lambda_handler
+    #handler: src/SlkWorkerCredito/main.lambda_handler
+    description: "Consome a fila SQS sequencialmente (1 por vez) e conecta ao banco."
+    module: src/SlkWorkerCredito
+    package:
+      include:
+       - src/SlkWorkerCredito/**
+      # patterns:
+      #   - src/SlkWorkerCredito/**
+      #   - requirements.txt 
+    timeout: 300
+    memorySize: 1024
+    vpc: ${self:custom.envParams.vpcConfig}
+    environment:
+      GOOGLE_SECRET_ARN: ${self:custom.envParams.secretsManager.GOOGLE_SECRET_ARN}
+      SLACK_SIGNING_SECRET: ${self:custom.envParams.secretsManager.SLACK_SIGNING_SECRET}
+      ACCESS_TOKEN_URL: ${self:custom.envParams.secretsManager.ACCESS_TOKEN_URL}
+      CLIENT_ID: ${self:custom.envParams.secretsManager.CLIENT_ID}
+      CLIENT_SECRET: ${self:custom.envParams.secretsManager.CLIENT_SECRET}
+    events:
+      - sqs:
+          arn:
+            Fn::GetAtt: [ MainFifoQueue, Arn ]
+          batchSize: 1
+    iamRoleStatements:
+      - Effect: "Allow"
+        Action:
+          - sqs:ReceiveMessage
+          - sqs:DeleteMessage
+          - sqs:GetQueueAttributes
+        Resource:
+          - Fn::GetAtt: [MainFifoQueue, Arn]
+      - Effect: "Allow"
+        Action:
+          - kms:Decrypt
+        Resource:
+          - Fn::GetAtt: [SqsKmsKey, Arn]
+
+          ####
+      - Effect: "Allow"
+        Action:
+          - secretsmanager:GetSecretValue
+        Resource: "*"
+
+resources:
+    - ${file(cloudformation/security-group.yaml)}
+    - ${file(cloudformation/sqs.yaml)}

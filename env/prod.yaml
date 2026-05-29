@@ -1,0 +1,41 @@
+# prune:
+#   automatic: true
+#   number: 1
+# pythonRequirements:
+#   layer: true
+#   name: ${self:service}-layer
+#   #fileName: src/requirements.txt
+# secretsManager:
+#   SLACK_SIGNING_SECRET: ${env:SLACK_SIGNING_SECRET}
+#   GOOGLE_SECRET_ARN: ${env:GOOGLE_SECRET_ARN}
+#   CLIENT_ID: ${env:CLIENT_ID}
+#   CLIENT_SECRET: ${env:CLIENT_SECRET}
+#   SHEET_ID: ${env:SHEET_ID}
+# vpcId: vpc-004d364587e41ed76
+# vpcConfig:
+#   securityGroupIds:
+#     - Ref: SecurityGroup
+#   subnetIds:
+#     - subnet-097df7b124091d876
+#     - subnet-023cfa6e338322a17
+#     - subnet-004d8e012bbfc4470
+
+prune:
+  automatic: true
+  number: 1
+pythonRequirements:
+  zip: true
+secretsManager:
+  SLACK_SIGNING_SECRET: ${env:SLACK_SIGNING_SECRET}
+  GOOGLE_SECRET_ARN: ${env:GOOGLE_SECRET_ARN}
+  ACCESS_TOKEN_URL: ${env:ACCESS_TOKEN_URL}
+  CLIENT_ID: ${env:CLIENT_ID}
+  CLIENT_SECRET: ${env:CLIENT_SECRET}
+vpcId: vpc-004d364587e41ed76
+vpcConfig:
+  securityGroupIds:
+    - Ref: SecurityGroup
+  subnetIds:
+    - subnet-097df7b124091d876
+    - subnet-023cfa6e338322a17
+    - subnet-004d8e012bbfc4470

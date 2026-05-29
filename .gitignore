@@ -1,0 +1,23 @@
+.idea/
+
+# Credenciais e tokens — NUNCA commitar
+credentials.json
+.env
+config/
+json/
+# Ambiente virtual Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+output
+# Python dependencies installed by pip for Lambda packaging
+src/**/site-packages/
+src/**/*.dist-info/
+src/**/*.egg-info/
+.cache/
+.serverless/
+
+CLAUDE.MD
+main_worker.py
+main_worker_meu.py
