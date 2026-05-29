@@ -1,23 +1,3 @@
-# prune:
-#   automatic: true
-#   number: 1
-# pythonRequirements:
-#   zip: true
-# secretsManager:
-#   SLACK_SIGNING_SECRET: ${env:SLACK_SIGNING_SECRET}
-#   GOOGLE_SECRET_ARN: ${env:GOOGLE_SECRET_ARN}
-#   CLIENT_ID: ${env:CLIENT_ID}
-#   CLIENT_SECRET: ${env:CLIENT_SECRET}
-#   SHEET_ID: ${env:SHEET_ID}
-# vpcId: vpc-07499b1a848b8254c
-# vpcConfig:
-#   securityGroupIds:
-#     - Ref: SecurityGroup
-#   subnetIds:
-#     - subnet-09b71d1d277a1c6a9
-#     - subnet-08ff8c24ca708d5c3
-#     - subnet-06fe2cd0305c4c627
-
 prune:
   automatic: true
   number: 1
@@ -29,11 +9,9 @@ secretsManager:
   ACCESS_TOKEN_URL: ${env:ACCESS_TOKEN_URL}
   CLIENT_ID: ${env:CLIENT_ID}
   CLIENT_SECRET: ${env:CLIENT_SECRET}
-vpcId: vpc-07499b1a848b8254c
+vpcId: #ids das vpc 
 vpcConfig:
   securityGroupIds:
     - Ref: SecurityGroup
   subnetIds:
-    - subnet-09b71d1d277a1c6a9
-    - subnet-08ff8c24ca708d5c3
-    - subnet-06fe2cd0305c4c627
+    - #subnets 
