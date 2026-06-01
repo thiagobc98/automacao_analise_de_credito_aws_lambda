@@ -1,0 +1,98 @@
+service: automacao-slack-lambda
+
+frameworkVersion: '3'
+
+plugins:
+  
+
+
+package:
+  individually: true
+  exclude:
+    - ./**
+
+custom:
+  envParams: 
+  pythonRequirements:
+    # Garante que o plugin não tente criar uma Layer global
+    layer: false
+
+provider:
+  name: aws
+  runtime: python3.11
+  region: 
+  stage:
+  deploymentBucket:
+    name: 
+  stackTags:
+    ManagedBy: ServerlessFramework
+  logRetentionInDays: 30 # Retenção de logs global
+
+functions:
+  SlkRouterLambda:
+    name: 
+    handler: main.lambda_handler
+    description: "Recebe requisições via API Gateway e envia para a fila SQS FIFO."
+    module: src/SlkRouterCredito
+    package:
+      include:
+        - src/SlkRouterCredito/**
+    timeout: 3
+    memorySize: 128
+    environment:
+      QUEUE_URL: !
+      SLACK_SIGNING_SECRET: 
+    events:
+      - http:
+          path: processar
+          method: post
+    iamRoleStatements:
+      - Effect: 
+        Action:
+          
+        Resource:
+          - Fn::GetAtt: 
+      - Effect:
+        Action:
+          
+
+        Resource:
+          - Fn::GetAtt: 
+
+  SlkRelatoriosLambda:
+    name:
+    handler: 
+    description: "Consome a fila SQS sequencialmente (1 por vez) e conecta ao banco."
+    module: src/SlkWorkerCredito/**
+
+    package:
+      include:
+        - src/SlkWorkerCredito/**
+    timeout: 300
+    memorySize: 1024
+    vpc: 
+    environment:
+      GOOGLE_SECRET_ARN: 
+      SLACK_SIGNING_SECRET: 
+      ACCESS_TOKEN_URL: 
+      CLIENT_ID: 
+      CLIENT_SECRET: 
+    events:
+      - sqs:
+          arn:
+            Fn::GetAtt: 
+          batchSize: 1
+    iamRoleStatements:
+      - Effect: 
+        Action:
+          
+        Resource:
+          - Fn::GetAtt: 
+      - Effect: 
+        Action:
+
+        Resource:
+          - Fn::GetAtt: 
+
+resources:
+    
