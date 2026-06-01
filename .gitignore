@@ -18,6 +18,8 @@ src/**/*.egg-info/
 .cache/
 .serverless/
 
+serverless.yaml
+
 CLAUDE.MD
 main_worker.py
 main_worker_meu.py
